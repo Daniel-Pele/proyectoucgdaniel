@@ -1024,7 +1024,7 @@ if analizar and equipo_local != equipo_visit:
         [("LOCAL", p_loc), ("EMPATE", p_emp), ("VISITANTE", p_vis)],
         key=lambda t: t[1],
     )
-    st.success(f"Resultado mas probable: {favorito[0]} ({favorito[1] * 100:.1f}%)")
+    st.markdown(f"<div style='background:#1a3a1a;border-left:4px solid #2ecc71;border-radius:8px;padding:12px 18px;color:#e8f5e8;font-size:15px;font-weight:600'>Resultado mas probable: {favorito[0]} ({favorito[1] * 100:.1f}%)</div>", unsafe_allow_html=True)
 
     registrar_pronostico()
     st.markdown("### Cuadro final consolidado (todas las opciones)")
