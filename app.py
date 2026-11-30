@@ -143,11 +143,12 @@ st.markdown(
 # ================================================================
 # HEADER: titulo izquierda | auth derecha
 # ================================================================
-if "usuario_id"   not in st.session_state: st.session_state.usuario_id   = None
-if "usuario_nom"  not in st.session_state: st.session_state.usuario_nom  = None
-if "usuario_plan" not in st.session_state: st.session_state.usuario_plan = "gratis"
-if "es_admin"     not in st.session_state: st.session_state.es_admin     = False
-if "vista_auth"   not in st.session_state: st.session_state.vista_auth   = None
+if "usuario_id"     not in st.session_state: st.session_state.usuario_id     = None
+if "usuario_nom"    not in st.session_state: st.session_state.usuario_nom    = None
+if "usuario_plan"   not in st.session_state: st.session_state.usuario_plan   = "gratis"
+if "es_admin"       not in st.session_state: st.session_state.es_admin       = False
+if "vista_auth"     not in st.session_state: st.session_state.vista_auth     = None
+if "modulo_activo"  not in st.session_state: st.session_state.modulo_activo  = None
 
 # ================================================================
 # PORTADA PRINCIPAL
@@ -282,20 +283,170 @@ if st.session_state.usuario_id is None:
     st.markdown("<p style='text-align:center;color:#7a8fa8;font-size:13px;margin-top:16px'>Deportes y <span style=\"color:#F5C518;font-weight:700\">conocimiento</span> en un solo lugar</p>", unsafe_allow_html=True)
 
 else:
-    col_titulo, col_auth = st.columns([3, 1])
-    with col_titulo:
-        st.markdown("### Futbol 1, 2, 3... - Modelo Hibrido de Pronosticos Deportivos")
-        st.caption("Elo - Dixon-Coles (Poisson) - Ensamblado")
-    with col_auth:
-        st.markdown(f"**{st.session_state.usuario_nom}**")
-        plan = st.session_state.get('usuario_plan', 'gratis')
-        st.caption(f"Plan {plan.upper()}")
-        if st.button("Cerrar sesion"):
-            st.session_state.usuario_id  = None
-            st.session_state.usuario_nom = None
-            st.session_state.es_admin    = False
-            st.session_state.vista_auth  = None
-            st.rerun()
+    # ============================================================
+    # HUB DE MODULOS
+    # ============================================================
+    if st.session_state.modulo_activo is None:
+        st.markdown("""
+        <style>
+        .hub-card {
+            background: rgba(10,30,60,0.90);
+            border-radius: 18px; padding: 32px 28px;
+            cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+            height: 100%;
+        }
+        .hub-card-green { border: 2px solid #39ff14; box-shadow: 0 0 22px rgba(57,255,20,0.18); }
+        .hub-card-gold  { border: 2px solid #F5C518; box-shadow: 0 0 22px rgba(245,197,24,0.18); }
+        .hub-tag-green { font-size:10px;font-weight:800;letter-spacing:0.15em;text-transform:uppercase;
+            color:#39ff14;border:1px solid #39ff14;border-radius:4px;padding:2px 8px;display:inline-block;margin-bottom:10px; }
+        .hub-tag-gold  { font-size:10px;font-weight:800;letter-spacing:0.15em;text-transform:uppercase;
+            color:#F5C518;border:1px solid #F5C518;border-radius:4px;padding:2px 8px;display:inline-block;margin-bottom:10px; }
+        .hub-title { font-size:20px;font-weight:900;color:#fff;text-transform:uppercase;
+            letter-spacing:0.05em;margin-bottom:6px;line-height:1.2; }
+        .hub-sub   { font-size:12px;color:#aab8d0;margin-bottom:16px;line-height:1.5; }
+        .hub-list  { list-style:none;padding:0;margin:0; }
+        .hub-list li { font-size:13px;color:#d0dcea;padding:4px 0; }
+        .hub-prox  { display:inline-block;background:#F5C518;color:#0a1628;
+            font-size:9px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;
+            padding:3px 10px;border-radius:20px;margin-bottom:10px; }
+        </style>
+        """, unsafe_allow_html=True)
+
+        nom = st.session_state.usuario_nom or "usuario"
+        st.markdown(f"<h1 style='text-align:center;font-size:34px;font-weight:900;color:#F5C518;margin-bottom:2px'>SERVICIOS INTEGRADOS</h1>", unsafe_allow_html=True)
+        st.markdown(f"<p style='text-align:center;color:#aab8d0;font-size:14px;margin-bottom:28px'>Bienvenido, <b style=\"color:#fff\">{nom}</b> &mdash; Selecciona un modulo</p>", unsafe_allow_html=True)
+
+        hcol_l, hcol_mid, hcol_r = st.columns([10, 1, 10])
+
+        with hcol_l:
+            st.markdown("""
+            <div class="hub-card hub-card-green">
+              <div class="hub-tag-green">MODULO 1</div>
+              <div class="hub-title">Pronosticos Deportivos</div>
+              <div class="hub-sub">Modelo hibrido Elo &middot; Dixon-Coles &middot; IA</div>
+              <ul class="hub-list">
+                <li>&#9989; Cobertura global de ligas</li>
+                <li>&#9989; Top 5 partidos del dia</li>
+                <li>&#9989; Resumen ejecutivo automatico</li>
+                <li>&#9989; Analisis 1X2, goles, corners</li>
+              </ul>
+              <div style="text-align:center;margin-top:18px;font-size:42px">&#9917;</div>
+            </div>
+            """, unsafe_allow_html=True)
+            st.markdown("<br>", unsafe_allow_html=True)
+            if st.button("Entrar al Modulo 1", use_container_width=True, key="hub_mod1"):
+                st.session_state.modulo_activo = "pronosticos"
+                st.rerun()
+
+        with hcol_mid:
+            st.markdown("<div style='display:flex;align-items:center;justify-content:center;height:100%;font-size:26px;font-weight:900;color:#F5C518;padding-top:80px'>+</div>", unsafe_allow_html=True)
+
+        with hcol_r:
+            st.markdown("""
+            <div class="hub-card hub-card-gold">
+              <div class="hub-prox">Proximamente</div><br>
+              <div class="hub-tag-gold">MODULO 2</div>
+              <div class="hub-title">Servicios Profesionales</div>
+              <div class="hub-sub">Consultoria, analisis de datos y asesoria financiera</div>
+              <ul class="hub-list">
+                <li>&#10003; Consultoria especializada</li>
+                <li>&#10003; Analisis de datos</li>
+                <li>&#10003; Asesoria economica y financiera</li>
+                <li>&#10003; Soporte en proyectos</li>
+              </ul>
+              <div style="text-align:center;margin-top:18px">
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="24" cy="12" r="8" fill="#F5C518" opacity="0.9"/>
+                  <path d="M8 40c0-8.837 7.163-16 16-16s16 7.163 16 16" stroke="#F5C518" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7"/>
+                  <polyline points="30,30 36,22 42,26 46,16" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                  <circle cx="46" cy="16" r="2" fill="#39ff14"/>
+                </svg>
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
+            st.markdown("<br>", unsafe_allow_html=True)
+            if st.button("Ver Modulo 2", use_container_width=True, key="hub_mod2"):
+                st.session_state.modulo_activo = "servicios"
+                st.rerun()
+
+        st.markdown("<br>", unsafe_allow_html=True)
+        col_logout = st.columns([4, 1, 4])[1]
+        with col_logout:
+            if st.button("Cerrar sesion", key="hub_logout", use_container_width=True):
+                st.session_state.usuario_id    = None
+                st.session_state.usuario_nom   = None
+                st.session_state.es_admin      = False
+                st.session_state.vista_auth    = None
+                st.session_state.modulo_activo = None
+                st.rerun()
+        st.stop()
+
+    # ============================================================
+    # MODULO 2 — SERVICIOS PROFESIONALES (placeholder)
+    # ============================================================
+    elif st.session_state.modulo_activo == "servicios":
+        col_back2, col_title2, col_out2 = st.columns([2, 6, 2])
+        with col_back2:
+            if st.button("&#8592; Modulos", key="back_serv"):
+                st.session_state.modulo_activo = None
+                st.rerun()
+        with col_title2:
+            st.markdown("<h2 style='text-align:center;color:#F5C518;margin:0'>Servicios Profesionales</h2>", unsafe_allow_html=True)
+        with col_out2:
+            if st.button("Cerrar sesion", key="logout_serv"):
+                st.session_state.usuario_id    = None
+                st.session_state.usuario_nom   = None
+                st.session_state.es_admin      = False
+                st.session_state.vista_auth    = None
+                st.session_state.modulo_activo = None
+                st.rerun()
+
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown("""
+        <div style='text-align:center;padding:60px 20px'>
+          <svg width="72" height="72" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-bottom:20px">
+            <circle cx="24" cy="12" r="8" fill="#F5C518" opacity="0.9"/>
+            <path d="M8 40c0-8.837 7.163-16 16-16s16 7.163 16 16" stroke="#F5C518" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7"/>
+            <polyline points="30,30 36,22 42,26 46,16" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <circle cx="46" cy="16" r="2" fill="#39ff14"/>
+          </svg>
+          <h2 style='color:#F5C518;font-size:28px;margin-bottom:10px'>Modulo en construccion</h2>
+          <p style='color:#aab8d0;font-size:16px;max-width:480px;margin:0 auto;line-height:1.7'>
+            Muy pronto: consultoria especializada, analisis de datos,<br>
+            asesoria economica y financiera, y soporte en proyectos.
+          </p>
+          <div style='margin-top:36px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap'>
+            <div style='background:rgba(245,197,24,0.1);border:1px solid rgba(245,197,24,0.3);border-radius:30px;padding:10px 20px;color:#d0dcea;font-size:13px;font-weight:600'>&#128200; Consultoria</div>
+            <div style='background:rgba(245,197,24,0.1);border:1px solid rgba(245,197,24,0.3);border-radius:30px;padding:10px 20px;color:#d0dcea;font-size:13px;font-weight:600'>&#128202; Analisis de datos</div>
+            <div style='background:rgba(245,197,24,0.1);border:1px solid rgba(245,197,24,0.3);border-radius:30px;padding:10px 20px;color:#d0dcea;font-size:13px;font-weight:600'>&#128181; Asesoria financiera</div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.stop()
+
+    # ============================================================
+    # MODULO 1 — PRONOSTICOS DEPORTIVOS (header + todo el contenido actual)
+    # ============================================================
+    else:
+        col_back1, col_titulo, col_auth = st.columns([2, 5, 2])
+        with col_back1:
+            if st.button("&#8592; Modulos", key="back_pron"):
+                st.session_state.modulo_activo = None
+                st.rerun()
+        with col_titulo:
+            st.markdown("### Futbol 1, 2, 3... - Modelo Hibrido de Pronosticos Deportivos")
+            st.caption("Elo - Dixon-Coles (Poisson) - Ensamblado")
+        with col_auth:
+            st.markdown(f"**{st.session_state.usuario_nom}**")
+            plan = st.session_state.get('usuario_plan', 'gratis')
+            st.caption(f"Plan {plan.upper()}")
+            if st.button("Cerrar sesion"):
+                st.session_state.usuario_id    = None
+                st.session_state.usuario_nom   = None
+                st.session_state.es_admin      = False
+                st.session_state.vista_auth    = None
+                st.session_state.modulo_activo = None
+                st.rerun()
 
 # ================================================================
 # PANEL DE LOGIN
@@ -310,20 +461,22 @@ if st.session_state.vista_auth == "login" and st.session_state.usuario_id is Non
 
     if submit_l:
         if correo_l == ADMIN_CORREO and password_l == ADMIN_PASSWORD:
-            st.session_state.usuario_id  = 0
-            st.session_state.usuario_nom = "Administrador"
-            st.session_state.es_admin    = True
-            st.session_state.vista_auth  = None
+            st.session_state.usuario_id    = 0
+            st.session_state.usuario_nom   = "Administrador"
+            st.session_state.es_admin      = True
+            st.session_state.vista_auth    = None
+            st.session_state.modulo_activo = None
             st.success("Bienvenido, Administrador.")
             st.rerun()
         else:
             fila = login_usuario(correo_l, password_l)
             if fila:
-                st.session_state.usuario_id   = fila["id"]
-                st.session_state.usuario_nom  = fila["nombre"]
-                st.session_state.usuario_plan = fila.get("plan", "gratis")
-                st.session_state.es_admin     = False
-                st.session_state.vista_auth   = None
+                st.session_state.usuario_id    = fila["id"]
+                st.session_state.usuario_nom   = fila["nombre"]
+                st.session_state.usuario_plan  = fila.get("plan", "gratis")
+                st.session_state.es_admin      = False
+                st.session_state.vista_auth    = None
+                st.session_state.modulo_activo = None
                 st.success(f"Bienvenido, {fila['nombre']}.")
                 st.rerun()
             else:
