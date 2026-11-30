@@ -379,7 +379,7 @@ if st.session_state.es_admin:
 
     st.markdown("### Lista de usuarios y planes")
     if df_u.empty:
-        st.info("No hay usuarios registrados aun.")
+        st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>No hay usuarios registrados aun.</div>", unsafe_allow_html=True)
     else:
         for _, row in df_u.iterrows():
             c1, c2, c3, c4 = st.columns([3, 2, 2, 2])
@@ -404,7 +404,7 @@ if st.session_state.es_admin:
 # ================================================================
 if st.session_state.usuario_id is None:
     st.markdown("---")
-    st.info("Inicia sesion o registrate para acceder al pronosticador.")
+    st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Inicia sesion o registrate para acceder al pronosticador.</div>", unsafe_allow_html=True)
     st.stop()
 
 # ================================================================
@@ -1161,7 +1161,7 @@ if analizar and equipo_local != equipo_visit:
                         etiq = "GANO" if p["resultado"] == "G" else ("EMPATO" if p["resultado"] == "E" else "PERDIO")
                         st.markdown(f"<span style='color:{color_r};font-weight:bold'>{etiq}</span> ({loc_str}) vs {p['rival']} — **{p['score']}**", unsafe_allow_html=True)
                 else:
-                    st.info("Historial no disponible en este momento — la liga puede estar en temporada baja.")
+                    st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Historial no disponible en este momento — la liga puede estar en temporada baja.</div>", unsafe_allow_html=True)
             else:
                 st.markdown("**Perfil estimado por modelo:**")
                 pct_nivel = round(max(0, min(1, (elo - 1200) / 800)) * 100, 1)
@@ -1215,7 +1215,7 @@ elif partidos_hoy:
         st.stop()
     if not partidos:
         st.warning("No hay partidos disponibles hoy en las ligas cubiertas (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Copa Mundial, entre otras).")
-        st.info("Prueba manana o usa el boton TOP 5 PARTIDOS RECOMENDADOS para ver sugerencias del modelo.")
+        st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Prueba manana o usa el boton TOP 5 PARTIDOS RECOMENDADOS para ver sugerencias del modelo.</div>", unsafe_allow_html=True)
     else:
         candidatos = []
         for p in partidos:
@@ -1250,7 +1250,7 @@ elif partidos_hoy:
                 c3.metric("VISITANTE gana", f"{m['p_visit']*100:.1f}%")
                 color = "green" if m["mejor_prob"] >= 0.60 else "orange"
                 c4.markdown(f"**Favorito:** :{color}[{m['favorito']} ({m['mejor_prob']*100:.1f}%)]")
-                st.info(f"Para analisis completo selecciona 'Otra liga (libre)' y escribe: **{m['local']}** vs **{m['visit']}**")
+                st.markdown(f"<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Para analisis completo selecciona 'Otra liga (libre)' y escribe: <b>{m['local']}</b> vs <b>{m['visit']}</b></div>", unsafe_allow_html=True)
                 st.markdown("---")
         registrar_pronostico()
 
@@ -1263,7 +1263,7 @@ elif mejores_hoy:
 
     st.markdown("---")
     st.markdown("## TOP 5 PARTIDOS RECOMENDADOS")
-    st.info("Estos partidos son seleccionados por el modelo hibrido como los de mayor probabilidad de resultado claro. Verifica en tu casa de apuestas si se juegan hoy.")
+    st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Estos partidos son seleccionados por el modelo hibrido como los de mayor probabilidad de resultado claro. Verifica en tu casa de apuestas si se juegan hoy.</div>", unsafe_allow_html=True)
 
     top5 = generar_top5_partidos()
     if not top5:
@@ -1279,8 +1279,8 @@ elif mejores_hoy:
                 c3.metric("VISITANTE gana",f"{m['p_visit']*100:.1f}%")
                 color = "green" if m["mejor_prob"] >= 0.60 else "orange"
                 c4.markdown(f"**Favorito:** :{color}[{m['favorito']} ({m['mejor_prob']*100:.1f}%)]")
-                st.info(f"Para analisis completo: selecciona **{m['liga']}** en LIGA, pon **{m['local']}** como local y **{m['visit']}** como visitante, luego presiona ANALIZAR.")
+                st.markdown(f"<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Para analisis completo: selecciona <b>{m['liga']}</b> en LIGA, pon <b>{m['local']}</b> como local y <b>{m['visit']}</b> como visitante, luego presiona ANALIZAR.</div>", unsafe_allow_html=True)
                 st.markdown("---")
     registrar_pronostico()
 else:
-    st.info("Elige liga y equipos, revisa los datos y presiona ANALIZAR en el menu lateral.")
+    st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:10px 16px;color:#e8edf5;font-size:13px'>Elige liga y equipos, revisa los datos y presiona ANALIZAR en el menu lateral.</div>", unsafe_allow_html=True)
