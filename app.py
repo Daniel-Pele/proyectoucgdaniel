@@ -1107,7 +1107,7 @@ if analizar and equipo_local != equipo_visit:
             probs.get(("Corners totales >8.5", "Si"), 0),
             top1_score
         )
-        st.info(resumen_texto)
+        st.markdown(f"<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:16px 20px;color:#e8edf5;font-size:14px;line-height:1.7'>{resumen_texto}</div>", unsafe_allow_html=True)
     except Exception as e:
         st.warning(f"Resumen no disponible: {e}")
 
