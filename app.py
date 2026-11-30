@@ -155,46 +155,19 @@ if "vista_auth"   not in st.session_state: st.session_state.vista_auth   = None
 if st.session_state.usuario_id is None:
     st.markdown("""
     <style>
-    .si-wrap {
-        background: linear-gradient(160deg, #0a1628 0%, #0d2144 50%, #0a1628 100%);
-        border-radius: 20px;
-        padding: 36px 28px 28px;
-        margin-bottom: 8px;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    }
-    .si-header { text-align: center; margin-bottom: 28px; }
-    .si-title {
-        font-size: 36px; font-weight: 900; letter-spacing: 0.08em;
-        text-transform: uppercase;
-        background: linear-gradient(90deg, #fff 60%, #F5C518 100%);
-        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
-    .si-subtitle { font-size: 15px; color: #aab8d0; margin-top: 4px; letter-spacing: 0.05em; }
-    .si-cards {
-        display: flex; align-items: stretch; gap: 0;
-        justify-content: center; flex-wrap: wrap;
-    }
     .si-card-left {
-        flex: 1; min-width: 220px; max-width: 340px;
         background: rgba(10,30,60,0.85);
         border: 2px solid #39ff14;
         border-radius: 16px; padding: 22px 20px;
         box-shadow: 0 0 18px rgba(57,255,20,0.18);
+        height: 100%;
     }
     .si-card-right {
-        flex: 1; min-width: 220px; max-width: 340px;
         background: rgba(10,30,60,0.85);
         border: 2px solid #F5C518;
         border-radius: 16px; padding: 22px 20px;
         box-shadow: 0 0 18px rgba(245,197,24,0.18);
-        position: relative;
-    }
-    .si-plus {
-        display: flex; align-items: center; justify-content: center;
-        font-size: 32px; font-weight: 900; color: #F5C518;
-        padding: 0 14px; flex-shrink: 0;
-        text-shadow: 0 0 12px rgba(245,197,24,0.6);
+        position: relative; height: 100%;
     }
     .si-card-tag {
         font-size: 10px; font-weight: 800; letter-spacing: 0.15em;
@@ -213,63 +186,40 @@ if st.session_state.usuario_id is None:
         text-transform: uppercase; letter-spacing: 0.04em;
         margin-bottom: 4px; line-height: 1.2;
     }
-    .si-card-sub {
-        font-size: 11px; color: #aab8d0; margin-bottom: 14px;
-        line-height: 1.4;
-    }
+    .si-card-sub { font-size: 11px; color: #aab8d0; margin-bottom: 14px; line-height: 1.4; }
     .si-list { list-style: none; padding: 0; margin: 0; }
-    .si-list li {
-        font-size: 13px; color: #d0dcea; padding: 4px 0;
-        display: flex; align-items: flex-start; gap: 7px; line-height: 1.35;
-    }
-    .si-check-green { color: #39ff14; font-weight: 900; flex-shrink: 0; }
-    .si-check-gold  { color: #F5C518; font-weight: 900; flex-shrink: 0; }
-    .si-logo {
-        text-align: center; margin-top: 14px;
-        font-size: 32px;
-    }
+    .si-list li { font-size: 13px; color: #d0dcea; padding: 4px 0; line-height: 1.35; }
+    .si-check-green { color: #39ff14; font-weight: 900; margin-right: 6px; }
+    .si-check-gold  { color: #F5C518; font-weight: 900; margin-right: 6px; }
     .si-prox {
-        position: absolute; top: 12px; right: 12px;
+        display: inline-block; margin-bottom: 8px;
         background: #F5C518; color: #0a1628;
         font-size: 9px; font-weight: 900; letter-spacing: 0.1em;
         text-transform: uppercase; padding: 3px 8px; border-radius: 20px;
     }
-    .si-exec { text-align: center; margin-top: 14px; font-size: 38px; }
     .si-badges {
         display: flex; justify-content: center; flex-wrap: wrap;
-        gap: 10px; margin-top: 24px;
+        gap: 10px; margin-top: 8px;
     }
     .si-badge {
         background: rgba(245,197,24,0.1);
         border: 1px solid rgba(245,197,24,0.3);
         border-radius: 30px; padding: 8px 16px;
-        display: flex; align-items: center; gap: 7px;
+        display: inline-flex; align-items: center; gap: 7px;
         font-size: 12px; color: #d0dcea; font-weight: 600;
-        white-space: nowrap;
-    }
-    .si-badge-icon { font-size: 16px; }
-    .si-footer {
-        text-align: center; margin-top: 20px;
-        font-size: 13px; color: #7a8fa8; letter-spacing: 0.03em;
-    }
-    .si-footer span { color: #F5C518; font-weight: 700; }
-    @media (max-width: 640px) {
-        .si-cards { flex-direction: column; align-items: center; }
-        .si-plus { padding: 10px 0; }
-        .si-card-left, .si-card-right { max-width: 100%; width: 100%; }
-        .si-title { font-size: 26px; }
     }
     </style>
+    """, unsafe_allow_html=True)
 
-    <div class="si-wrap">
-      <div class="si-header">
-        <div class="si-title">SERVICIOS INTEGRADOS</div>
-        <div class="si-subtitle">Todo en una sola plataforma</div>
-      </div>
+    st.markdown("<h1 style='text-align:center;font-size:36px;font-weight:900;letter-spacing:0.08em;color:#F5C518;margin-bottom:4px'>SERVICIOS INTEGRADOS</h1>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align:center;color:#aab8d0;font-size:15px;margin-bottom:24px'>Todo en una sola plataforma</p>", unsafe_allow_html=True)
 
-      <div class="si-cards">
+    col_l, col_mid, col_r = st.columns([10, 1, 10])
+
+    with col_l:
+        st.markdown("""
         <div class="si-card-left">
-          <div class="si-card-tag">Modulo 1</div>
+          <div class="si-card-tag">MODULO 1</div>
           <div class="si-card-title">FUTBOL 1, 2, 3...</div>
           <div class="si-card-sub">MODELO HIBRIDO DE PRONOSTICOS DEPORTIVOS</div>
           <ul class="si-list">
@@ -278,14 +228,19 @@ if st.session_state.usuario_id is None:
             <li><span class="si-check-green">&#10003;</span> Precision impulsada por IA</li>
             <li><span class="si-check-green">&#10003;</span> Cobertura global de ligas</li>
           </ul>
-          <div class="si-logo">&#9917;</div>
+          <div style="text-align:center;margin-top:14px;font-size:36px">&#9917;</div>
         </div>
+        """, unsafe_allow_html=True)
 
-        <div class="si-plus">+</div>
+    with col_mid:
+        st.markdown("<div style='display:flex;align-items:center;justify-content:center;height:100%;font-size:28px;font-weight:900;color:#F5C518;padding-top:80px;text-shadow:0 0 12px rgba(245,197,24,0.6)'>+</div>", unsafe_allow_html=True)
 
+    with col_r:
+        st.markdown("""
         <div class="si-card-right">
           <div class="si-prox">Proximamente</div>
-          <div class="si-card-tag-gold">Modulo 2</div>
+          <br>
+          <div class="si-card-tag-gold">MODULO 2</div>
           <div class="si-card-title">SERVICIOS PROFESIONALES</div>
           <div class="si-card-sub">Asesoria y soluciones con respaldo profesional</div>
           <ul class="si-list">
@@ -294,7 +249,7 @@ if st.session_state.usuario_id is None:
             <li><span class="si-check-gold">&#10003;</span> Asesoria economica y financiera</li>
             <li><span class="si-check-gold">&#10003;</span> Soporte en proyectos</li>
           </ul>
-          <div class="si-exec">
+          <div style="text-align:center;margin-top:14px">
             <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="24" cy="12" r="8" fill="#F5C518" opacity="0.9"/>
               <path d="M8 40c0-8.837 7.163-16 16-16s16 7.163 16 16" stroke="#F5C518" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7"/>
@@ -303,19 +258,19 @@ if st.session_state.usuario_id is None:
             </svg>
           </div>
         </div>
-      </div>
+        """, unsafe_allow_html=True)
 
-      <div class="si-badges">
-        <div class="si-badge"><span class="si-badge-icon">&#128274;</span> Confiable y Seguro</div>
-        <div class="si-badge"><span class="si-badge-icon">&#9889;</span> Acceso Rapido</div>
-        <div class="si-badge"><span class="si-badge-icon">&#128202;</span> Datos y Analisis</div>
-        <div class="si-badge"><span class="si-badge-icon">&#127381;</span> Soluciones Integrales</div>
-      </div>
-
-      <div class="si-footer">Deportes y <span>conocimiento</span> en un solo lugar</div>
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("""
+    <div class="si-badges">
+      <div class="si-badge">&#128274; Confiable y Seguro</div>
+      <div class="si-badge">&#9889; Acceso Rapido</div>
+      <div class="si-badge">&#128202; Datos y Analisis</div>
+      <div class="si-badge">&#127381; Soluciones Integrales</div>
     </div>
     """, unsafe_allow_html=True)
 
+    st.markdown("<br>", unsafe_allow_html=True)
     b1, b2, b3 = st.columns([2, 1, 1])
     with b2:
         if st.button("Inicia sesion", use_container_width=True, type="primary"):
@@ -323,6 +278,8 @@ if st.session_state.usuario_id is None:
     with b3:
         if st.button("Registrarse", use_container_width=True):
             st.session_state.vista_auth = "registro"
+
+    st.markdown("<p style='text-align:center;color:#7a8fa8;font-size:13px;margin-top:16px'>Deportes y <span style=\"color:#F5C518;font-weight:700\">conocimiento</span> en un solo lugar</p>", unsafe_allow_html=True)
 
 else:
     col_titulo, col_auth = st.columns([3, 1])
