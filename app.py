@@ -99,6 +99,82 @@ def registrar_pronostico():
 # ================================================================
 REGISTRO_PRONOSTICOS_ACTIVO = True
 
+# ================================================================
+# CAPA B — VALIDACION CON IA (Claude)
+# Flag: poner en False para desactivar sin cambiar nada mas
+# ================================================================
+VALIDACION_IA_ACTIVA = True
+ELO_DESCONOCIDO = 1650.0  # valor que asigna buscar_elo() cuando no encuentra el equipo
+
+def validar_con_ia(local, visitante, liga, elo_l, elo_v, p_local, p_empate, p_visitante,
+                   p_over25, p_btts):
+    if not VALIDACION_IA_ACTIVA:
+        return None
+    try:
+        api_key = st.secrets.get("ANTHROPIC_API_KEY", "")
+        if not api_key:
+            return None
+    except Exception:
+        return None
+
+    # Cache por partido en session_state para no llamar dos veces
+    cache_key = f"ia_{local}_{visitante}_{liga}"
+    if cache_key in st.session_state:
+        return st.session_state[cache_key]
+
+    local_conocido  = abs(elo_l - ELO_DESCONOCIDO) > 1
+    visit_conocido  = abs(elo_v - ELO_DESCONOCIDO) > 1
+
+    prompt = f"""Eres un validador estadistico de pronosticos de futbol. Tu unico rol es revisar la consistencia del modelo hibrido (Elo + Dixon-Coles) y emitir alertas cuando algo es sospechoso. NO tienes acceso a datos de lesiones, alineaciones ni noticias — si no tienes esa informacion, declaralo como "sin datos" y no especules.
+
+DATOS DEL PARTIDO:
+- Local: {local} (Elo={int(elo_l)}, {"en base de datos" if local_conocido else "EQUIPO DESCONOCIDO - Elo asignado por defecto"})
+- Visitante: {visitante} (Elo={int(elo_v)}, {"en base de datos" if visit_conocido else "EQUIPO DESCONOCIDO - Elo asignado por defecto"})
+- Liga: {liga}
+- P(Local gana): {p_local*100:.1f}%
+- P(Empate): {p_empate*100:.1f}%
+- P(Visitante gana): {p_visitante*100:.1f}%
+- P(Mas de 2.5 goles): {p_over25*100:.1f}%
+- P(Ambos marcan): {p_btts*100:.1f}%
+
+INSTRUCCIONES:
+1. Revisa si las probabilidades son consistentes con los Elo dados.
+2. Si alguno de los equipos es DESCONOCIDO, eso es una alerta importante — el modelo usa un Elo por defecto que puede no reflejar la realidad.
+3. El ajuste_sugerido debe ser entre -0.05 y +0.05 (porcentaje sobre p_local). Si no hay razon para ajustar, pon 0.0.
+4. Se muy conservador: solo ajusta si hay inconsistencia clara en los datos del modelo.
+
+Responde UNICAMENTE con este JSON (sin texto adicional):
+{{
+  "confianza": "alta|media|baja",
+  "alertas": ["alerta 1", "alerta 2"],
+  "ajuste_sugerido": 0.0,
+  "justificacion": "texto breve en espanol"
+}}"""
+
+    try:
+        import anthropic as _anthropic
+        client = _anthropic.Anthropic(api_key=api_key)
+        msg = client.messages.create(
+            model="claude-haiku-4-5",
+            max_tokens=400,
+            timeout=8,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        texto = msg.content[0].text.strip()
+        import json as _json
+        # Extraer JSON aunque venga con texto alrededor
+        inicio = texto.find("{")
+        fin    = texto.rfind("}") + 1
+        resultado = _json.loads(texto[inicio:fin])
+        # Validar y limitar ajuste a +-5pp
+        ajuste = float(resultado.get("ajuste_sugerido", 0.0))
+        resultado["ajuste_sugerido"] = max(-0.05, min(0.05, ajuste))
+        st.session_state[cache_key] = resultado
+        return resultado
+    except Exception:
+        st.session_state[cache_key] = None
+        return None
+
 def guardar_pronostico_detalle(local, visitante, liga, p_local, p_empate, p_visitante,
                                 p_over25, p_btts, peso_elo, match_id_api=None):
     if not REGISTRO_PRONOSTICOS_ACTIVO:
@@ -1314,6 +1390,41 @@ if analizar and equipo_local != equipo_visit:
     p_loc = probs[("Resultado 1X2", "Local")]
     p_emp = probs[("Resultado 1X2", "Empate")]
     p_vis = probs[("Resultado 1X2", "Visitante")]
+
+    # --- CAPA B: VALIDACION CON IA ---
+    ia_resultado = None
+    if VALIDACION_IA_ACTIVA:
+        with st.spinner("Validando pronostico con IA..."):
+            ia_resultado = validar_con_ia(
+                equipo_local, equipo_visit, liga,
+                elo_local_ajustado, elo_visit_ajustado,
+                p_loc, p_emp, p_vis,
+                probs.get(("Total goles >2.5", "Si"), 0),
+                probs.get(("Ambos marcan (BTTS)", "Si"), 0),
+            )
+        if ia_resultado:
+            ajuste_ia = ia_resultado.get("ajuste_sugerido", 0.0)
+            if abs(ajuste_ia) > 0.001:
+                p_loc = max(0.01, min(0.98, p_loc + ajuste_ia))
+                p_vis = max(0.01, min(0.98, p_vis - ajuste_ia * 0.5))
+                p_emp = max(0.01, 1.0 - p_loc - p_vis)
+            # Indicador de confianza visible
+            confianza = ia_resultado.get("confianza", "media")
+            color_conf = {"alta": "#2ecc71", "media": "#e67e22", "baja": "#e74c3c"}.get(confianza, "#aaa")
+            icono_conf = {"alta": "ALTA", "media": "MEDIA", "baja": "BAJA"}.get(confianza, "?")
+            alertas = ia_resultado.get("alertas", [])
+            alertas_html = "".join(f"<li style='margin:3px 0'>{a}</li>" for a in alertas) if alertas else "<li>Sin alertas</li>"
+            st.markdown(f"""
+            <div style='background:#0e1a2b;border:1px solid {color_conf};border-radius:8px;padding:10px 16px;margin-bottom:8px;display:flex;align-items:center;gap:14px'>
+              <span style='color:{color_conf};font-weight:900;font-size:13px;white-space:nowrap'>IA: Confianza {icono_conf}</span>
+              <span style='color:#aab8d0;font-size:12px'>{ia_resultado.get("justificacion","")}</span>
+            </div>""", unsafe_allow_html=True)
+            with st.expander("Ver alertas y detalle de la IA", expanded=(confianza == "baja")):
+                st.markdown(f"**Alertas del modelo:**\n<ul style='color:#e8edf5'>{alertas_html}</ul>", unsafe_allow_html=True)
+                if abs(ajuste_ia) > 0.001:
+                    st.caption(f"Ajuste aplicado: {ajuste_ia*100:+.1f}pp sobre P(Local)")
+                else:
+                    st.caption("Sin ajuste aplicado — probabilidades del modelo sin cambios.")
 
     # Mostrar ajuste de forma si aplica
     if liga_es_api and (ajuste_l != 0 or ajuste_v != 0):
