@@ -94,6 +94,110 @@ def registrar_pronostico():
             db.table("usuarios").update({"pronosticos_hoy": nuevo}).eq("id", uid).execute()
 
 # ================================================================
+# FASE 1 — REGISTRO DE PRONOSTICOS Y RENDIMIENTO
+# Flag: poner en False para desactivar sin cambiar nada mas
+# ================================================================
+REGISTRO_PRONOSTICOS_ACTIVO = True
+
+def guardar_pronostico_detalle(local, visitante, liga, p_local, p_empate, p_visitante,
+                                p_over25, p_btts, peso_elo, match_id_api=None):
+    if not REGISTRO_PRONOSTICOS_ACTIVO:
+        return
+    try:
+        uid = st.session_state.get("usuario_id")
+        pred = "LOCAL" if p_local >= p_empate and p_local >= p_visitante else (
+               "EMPATE" if p_empate >= p_visitante else "VISITANTE")
+        hoy = datetime.now().strftime("%Y-%m-%d")
+        db = get_supabase()
+        db.table("pronosticos").insert({
+            "usuario_id":  uid,
+            "local":       local,
+            "visitante":   visitante,
+            "liga":        liga,
+            "fecha":       hoy,
+            "p_local":     round(p_local, 4),
+            "p_empate":    round(p_empate, 4),
+            "p_visitante": round(p_visitante, 4),
+            "p_over25":    round(p_over25, 4) if p_over25 is not None else None,
+            "p_btts":      round(p_btts, 4) if p_btts is not None else None,
+            "peso_elo":    round(peso_elo, 2),
+            "prediccion":  pred,
+            "match_id_api": match_id_api,
+        }).execute()
+    except Exception:
+        pass  # nunca bloquear la app por fallo de registro
+
+def _traducir_resultado_api(ganador_codigo, es_local):
+    if ganador_codigo == "HOME_TEAM":
+        return "LOCAL"
+    if ganador_codigo == "AWAY_TEAM":
+        return "VISITANTE"
+    if ganador_codigo == "DRAW":
+        return "EMPATE"
+    return None
+
+def actualizar_resultados_pendientes():
+    if not REGISTRO_PRONOSTICOS_ACTIVO:
+        return 0, 0
+    try:
+        api_key = st.secrets.get("FOOTBALL_API_KEY", "")
+        if not api_key:
+            return 0, 0
+        db = get_supabase()
+        from datetime import timedelta
+        ayer = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        # Buscar pronosticos de los ultimos 7 dias sin resultado real
+        res = db.table("pronosticos").select("id, fecha, match_id_api, prediccion").is_("resultado_real", "null").gte("fecha", (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")).execute()
+        pendientes = res.data or []
+        actualizados = 0
+        fallidos = 0
+        ids_fecha = {}
+        for p in pendientes:
+            ids_fecha.setdefault(p["fecha"], []).append(p)
+        import requests as req
+        for fecha, partidos in ids_fecha.items():
+            try:
+                url = f"https://api.football-data.org/v4/matches?date={fecha}"
+                resp = req.get(url, headers={"X-Auth-Token": api_key}, timeout=10, verify=False)
+                if resp.status_code != 200:
+                    fallidos += len(partidos)
+                    continue
+                matches = resp.json().get("matches", [])
+                match_por_id = {m["id"]: m for m in matches if m.get("status") == "FINISHED"}
+                for p in partidos:
+                    mid = p.get("match_id_api")
+                    if mid and mid in match_por_id:
+                        m = match_por_id[mid]
+                        ganador = m.get("score", {}).get("winner")
+                        resultado = _traducir_resultado_api(ganador, True)
+                        if resultado:
+                            correcto = resultado == p["prediccion"]
+                            db.table("pronosticos").update({
+                                "resultado_real": resultado,
+                                "correcto": correcto,
+                            }).eq("id", p["id"]).execute()
+                            actualizados += 1
+                    else:
+                        fallidos += 1
+            except Exception:
+                fallidos += len(partidos)
+        return actualizados, fallidos
+    except Exception:
+        return 0, 0
+
+def obtener_metricas_rendimiento():
+    if not REGISTRO_PRONOSTICOS_ACTIVO:
+        return None
+    try:
+        db = get_supabase()
+        res = db.table("pronosticos").select(
+            "prediccion, resultado_real, correcto, p_local, p_empate, p_visitante, fecha, liga"
+        ).not_.is_("resultado_real", "null").order("fecha", desc=False).execute()
+        return res.data or []
+    except Exception:
+        return []
+
+# ================================================================
 # CREDENCIALES DE ADMIN (cambiar antes de desplegar)
 # ================================================================
 ADMIN_CORREO   = "admin@pronosticos.com"
@@ -550,6 +654,60 @@ if st.session_state.es_admin:
                 st.success(f"Plan de {row['nombre']} cambiado a {nuevo_plan}")
                 st.rerun()
             st.markdown("---")
+
+    # --- SECCION RENDIMIENTO DEL MODELO (admin) ---
+    st.markdown("## Rendimiento del Modelo")
+    if REGISTRO_PRONOSTICOS_ACTIVO:
+        col_act, col_res = st.columns([1, 3])
+        with col_act:
+            if st.button("Actualizar resultados reales", key="admin_actualizar"):
+                with st.spinner("Consultando API de resultados..."):
+                    ok, fail = actualizar_resultados_pendientes()
+                st.success(f"Actualizados: {ok} | Sin match en API: {fail}")
+        datos_rend = obtener_metricas_rendimiento()
+        if not datos_rend:
+            st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:12px 18px;color:#e8edf5;font-size:13px'>Aun no hay pronosticos con resultado real registrado. Los datos apareceran aqui conforme los partidos finalicen y se actualicen.</div>", unsafe_allow_html=True)
+        else:
+            import math as _math
+            total_r = len(datos_rend)
+            correctos = sum(1 for d in datos_rend if d.get("correcto"))
+            accuracy = correctos / total_r if total_r else 0
+            # Brier score 1X2
+            brier = 0.0
+            logloss = 0.0
+            for d in datos_rend:
+                res = d.get("resultado_real")
+                y1 = 1 if res == "LOCAL" else 0
+                y2 = 1 if res == "EMPATE" else 0
+                y3 = 1 if res == "VISITANTE" else 0
+                p1, p2, p3 = d["p_local"], d["p_empate"], d["p_visitante"]
+                brier += (p1-y1)**2 + (p2-y2)**2 + (p3-y3)**2
+                eps = 1e-9
+                logloss -= y1*_math.log(p1+eps) + y2*_math.log(p2+eps) + y3*_math.log(p3+eps)
+            brier /= total_r
+            logloss /= total_r
+            m1r, m2r, m3r, m4r = st.columns(4)
+            m1r.metric("Pronosticos evaluados", total_r)
+            m2r.metric("Accuracy 1X2", f"{accuracy*100:.1f}%")
+            m3r.metric("Brier Score", f"{brier:.3f}", help="Menor es mejor. Referencia: modelo perfecto = 0, aleatorio ~0.67")
+            m4r.metric("Log-Loss", f"{logloss:.3f}", help="Menor es mejor")
+            # Tabla ultimos 20
+            st.markdown("**Ultimos pronosticos con resultado:**")
+            filas_rend = []
+            for d in reversed(datos_rend[-20:]):
+                filas_rend.append({
+                    "Fecha": d["fecha"],
+                    "Liga": d.get("liga",""),
+                    "Prediccion": d["prediccion"],
+                    "Resultado real": d["resultado_real"],
+                    "Correcto": "SI" if d.get("correcto") else "NO",
+                    "P(Local)": f"{d['p_local']*100:.1f}%",
+                    "P(Empate)": f"{d['p_empate']*100:.1f}%",
+                    "P(Visit)": f"{d['p_visitante']*100:.1f}%",
+                })
+            st.dataframe(pd.DataFrame(filas_rend), hide_index=True, use_container_width=True)
+    else:
+        st.caption("Registro desactivado (REGISTRO_PRONOSTICOS_ACTIVO = False).")
     st.stop()
 
 # ================================================================
@@ -1180,6 +1338,13 @@ if analizar and equipo_local != equipo_visit:
     st.markdown(f"<div style='background:#1a3a1a;border-left:4px solid #2ecc71;border-radius:8px;padding:12px 18px;color:#e8f5e8;font-size:15px;font-weight:600'>Resultado mas probable: {favorito[0]} ({favorito[1] * 100:.1f}%)</div>", unsafe_allow_html=True)
 
     registrar_pronostico()
+    guardar_pronostico_detalle(
+        equipo_local, equipo_visit, liga,
+        p_loc, p_emp, p_vis,
+        probs.get(("Total goles >2.5", "Si"), None),
+        probs.get(("Ambos marcan (BTTS)", "Si"), None),
+        peso_elo,
+    )
     st.markdown("### Cuadro final consolidado (todas las opciones)")
     st.dataframe(resultado, hide_index=True, use_container_width=True)
 
@@ -1263,6 +1428,37 @@ if analizar and equipo_local != equipo_visit:
         st.markdown(f"<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:16px 20px;color:#e8edf5;font-size:14px;line-height:1.7'>{resumen_texto}</div>", unsafe_allow_html=True)
     except Exception as e:
         st.warning(f"Resumen no disponible: {e}")
+
+    # --- RENDIMIENTO DEL MODELO (colapsable) ---
+    if REGISTRO_PRONOSTICOS_ACTIVO:
+        with st.expander("Rendimiento del modelo (accuracy historico)", expanded=False):
+            datos_rend = obtener_metricas_rendimiento()
+            if not datos_rend:
+                st.markdown("<div style='background:#1a2f4a;border-left:4px solid #F5C518;border-radius:8px;padding:12px 18px;color:#e8edf5;font-size:13px'>Aun no hay suficientes pronosticos con resultado real para mostrar metricas. Vuelve en unos dias.</div>", unsafe_allow_html=True)
+            else:
+                import math as _math
+                total_r = len(datos_rend)
+                correctos = sum(1 for d in datos_rend if d.get("correcto"))
+                accuracy = correctos / total_r
+                brier = 0.0
+                logloss = 0.0
+                for d in datos_rend:
+                    res = d.get("resultado_real")
+                    y1 = 1 if res == "LOCAL" else 0
+                    y2 = 1 if res == "EMPATE" else 0
+                    y3 = 1 if res == "VISITANTE" else 0
+                    p1, p2, p3 = d["p_local"], d["p_empate"], d["p_visitante"]
+                    brier += (p1-y1)**2 + (p2-y2)**2 + (p3-y3)**2
+                    eps = 1e-9
+                    logloss -= y1*_math.log(p1+eps) + y2*_math.log(p2+eps) + y3*_math.log(p3+eps)
+                brier /= total_r
+                logloss /= total_r
+                rm1, rm2, rm3, rm4 = st.columns(4)
+                rm1.metric("Partidos evaluados", total_r)
+                rm2.metric("Accuracy 1X2", f"{accuracy*100:.1f}%")
+                rm3.metric("Brier Score", f"{brier:.3f}")
+                rm4.metric("Log-Loss", f"{logloss:.3f}")
+                st.caption("Brier Score y Log-Loss: menor es mejor. Referencia aleatoria: Brier ~0.67, Log-Loss ~1.10")
 
     # --- RESUMEN DE EQUIPOS ---
     st.markdown("---")
